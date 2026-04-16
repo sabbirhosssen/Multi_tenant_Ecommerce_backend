@@ -1,5 +1,6 @@
 package com.sabbirhosssen.saas_ecommerce_backend.controller;
 
+import com.sabbirhosssen.saas_ecommerce_backend.config.TenantContext;
 import com.sabbirhosssen.saas_ecommerce_backend.model.Product;
 import com.sabbirhosssen.saas_ecommerce_backend.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -11,7 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/products")
+@RequestMapping("/api/products" )
 @RequiredArgsConstructor
 @CrossOrigin(origins = "*")
 @Slf4j
@@ -21,15 +22,27 @@ public class ProductController {
 
     @GetMapping
     public ResponseEntity<Page<Product>> getAllProducts(Pageable pageable) {
-        log.debug("Fetching all products");
-        Page<Product> products = productRepository.findByIsActiveTrue(pageable);
+        Long tenantId = TenantContext.getCurrentTenant();
+        log.debug("Fetching all products for tenant: {}", tenantId);
+
+        if (tenantId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Page<Product> products = productRepository.findActiveProductsForTenant(tenantId, pageable);
         return ResponseEntity.ok(products);
     }
 
     @GetMapping("/{id}")
     public ResponseEntity<Product> getProductById(@PathVariable Long id) {
-        log.debug("Fetching product with ID: {}", id);
-        return productRepository.findById(id)
+        Long tenantId = TenantContext.getCurrentTenant();
+        log.debug("Fetching product with ID: {} for tenant: {}", id, tenantId);
+
+        if (tenantId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        return productRepository.findByIdForTenant(tenantId, id)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
@@ -38,14 +51,27 @@ public class ProductController {
     public ResponseEntity<Page<Product>> getProductsByCategory(
             @PathVariable String category,
             Pageable pageable) {
-        log.debug("Fetching products in category: {}", category);
-        Page<Product> products = productRepository.findByCategory(category, pageable);
+        Long tenantId = TenantContext.getCurrentTenant();
+        log.debug("Fetching products in category: {} for tenant: {}", category, tenantId);
+
+        if (tenantId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        Page<Product> products = productRepository.findByCategoryForTenant(tenantId, category, pageable);
         return ResponseEntity.ok(products);
     }
 
     @PostMapping
     public ResponseEntity<Product> createProduct(@RequestBody Product product) {
-        log.debug("Creating new product: {}", product.getName());
+        Long tenantId = TenantContext.getCurrentTenant();
+        log.debug("Creating new product: {} for tenant: {}", product.getName(), tenantId);
+
+        if (tenantId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        product.setTenantId(tenantId);
         Product savedProduct = productRepository.save(product);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedProduct);
     }
@@ -54,8 +80,14 @@ public class ProductController {
     public ResponseEntity<Product> updateProduct(
             @PathVariable Long id,
             @RequestBody Product productDetails) {
-        log.debug("Updating product with ID: {}", id);
-        return productRepository.findById(id)
+        Long tenantId = TenantContext.getCurrentTenant();
+        log.debug("Updating product with ID: {} for tenant: {}", id, tenantId);
+
+        if (tenantId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        return productRepository.findByIdForTenant(tenantId, id)
                 .map(product -> {
                     product.setName(productDetails.getName());
                     product.setDescription(productDetails.getDescription());
@@ -71,8 +103,14 @@ public class ProductController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteProduct(@PathVariable Long id) {
-        log.debug("Deleting product with ID: {}", id);
-        if (productRepository.existsById(id)) {
+        Long tenantId = TenantContext.getCurrentTenant();
+        log.debug("Deleting product with ID: {} for tenant: {}", id, tenantId);
+
+        if (tenantId == null) {
+            return ResponseEntity.badRequest().build();
+        }
+
+        if (productRepository.findByIdForTenant(tenantId, id).isPresent()) {
             productRepository.deleteById(id);
             return ResponseEntity.noContent().build();
         }

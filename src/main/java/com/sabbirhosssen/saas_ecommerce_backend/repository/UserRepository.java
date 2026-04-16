@@ -2,11 +2,18 @@ package com.sabbirhosssen.saas_ecommerce_backend.repository;
 
 import com.sabbirhosssen.saas_ecommerce_backend.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
-    Optional<User> findByEmail(String email);
+
+    @Query("SELECT u FROM User u WHERE u.tenantId = :tenantId AND u.email = :email")
+    Optional<User> findByEmailForTenant(@Param("tenantId") Long tenantId, @Param("email") String email);
+
+    @Query("SELECT u FROM User u WHERE u.tenantId = :tenantId AND u.id = :id")
+    Optional<User> findByIdForTenant(@Param("tenantId") Long tenantId, @Param("id") Long id);
 }
