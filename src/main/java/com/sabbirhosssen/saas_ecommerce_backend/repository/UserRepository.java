@@ -16,4 +16,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     @Query("SELECT u FROM User u WHERE u.tenantId = :tenantId AND u.id = :id")
     Optional<User> findByIdForTenant(@Param("tenantId") Long tenantId, @Param("id") Long id);
+
+    @Query("SELECT COUNT(u) > 0 FROM User u WHERE u.tenantId = :tenantId AND u.role = :role")
+    boolean existsByRoleForTenant(@Param("tenantId") Long tenantId, @Param("role") String role);
 }

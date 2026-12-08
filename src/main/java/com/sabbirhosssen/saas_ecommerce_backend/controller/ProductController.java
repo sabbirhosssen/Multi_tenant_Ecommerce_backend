@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/products" )
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
+//@CrossOrigin(origins = "*")
 @Slf4j
 public class ProductController {
 
@@ -70,7 +70,7 @@ public class ProductController {
         if (tenantId == null) {
             return ResponseEntity.badRequest().build();
         }
-
+        product.setId(null);
         product.setTenantId(tenantId);
         Product savedProduct = productRepository.save(product);
         return ResponseEntity.status(HttpStatus.CREATED).body(savedProduct);
