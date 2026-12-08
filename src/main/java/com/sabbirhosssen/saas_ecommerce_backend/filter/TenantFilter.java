@@ -70,12 +70,12 @@ public class TenantFilter implements Filter {
             }
         }
 
-        if (hostWithoutPort.endsWith(".shopshoily.com")) {
-            String[] parts = hostWithoutPort.split("\\.");
-            if (parts.length >= 3) {
-                return parts[0];
-            }
-        }
+//        if (hostWithoutPort.endsWith(".shopshoily.com")) {
+//            String[] parts = hostWithoutPort.split("\\.");
+//            if (parts.length >= 3) {
+//                return parts[0];
+//            }
+//        }
 
         return null;
     }
